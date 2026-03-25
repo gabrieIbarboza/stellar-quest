@@ -1,20 +1,11 @@
-import * as StellarSdk from '@stellar/stellar-sdk';
+import StellarSdk from '@stellar/stellar-sdk';
+const { Keypair, Horizon, TransactionBuilder, Networks, Operation, BASE_FEE } = StellarSdk;
 
 export default async function level2HomeDomain() {
-    const {
-        Keypair,    
-        Server,
-        TransactionBuilder,
-        Networks,
-        Operation,
-        BASE_FEE
-    } = require('stellar-sdk')
-    const { friendbot } = require('@runkit/elliotfriend/sq-learn-utils/1.0.6')
-
     const questKeypair = Keypair.fromSecret('SAIDGZH26XQ3J4W5JGHFJ5R3LDYJR2QF26GJKSDO7IQRTDJFITQW57AJ')
-    await friendbot(questKeypair.publicKey())
+    //await friendbot(questKeypair.publicKey())
 
-    const server = new Server('https://horizon-testnet.stellar.org')
+    const server = new Horizon.Server('https://horizon-testnet.stellar.org')
     const questAccount = await server.loadAccount(questKeypair.publicKey())
 
     const transaction = new TransactionBuilder(
@@ -23,7 +14,7 @@ export default async function level2HomeDomain() {
         networkPassphrase: Networks.TESTNET
     })
     .addOperation(Operation.setOptions({
-        homeDomain: 'example.runkit.sh'
+        homeDomain: 'stellar-home-domain.wasmer.app'
     }))
     .setTimeout(30)
     .build()
@@ -31,9 +22,17 @@ export default async function level2HomeDomain() {
     transaction.sign(questKeypair)
 
     try {
-    const res = await server.submitTransaction(transaction)
-    console.log(`Transaction Successful! Hash: ${res.hash}`)
+        const res = await server.submitTransaction(transaction)
+        console.log(`Transaction Successful! Hash: ${res.hash}`)
     } catch (error) {
-    console.log(`${error}. More details:\n${JSON.stringify(error.response.data.extras, null, 2)}`)
+        console.log(`${error}. More details:\n${JSON.stringify(error.response.data.extras, null, 2)}`)
     }
+}
+
+async function friendbot(publicKey) {
+    const response = await fetch(`https://friendbot.stellar.org?addr=${publicKey}`);
+    if (!response.ok) {
+        throw new Error(`Friendbot failed: ${response.statusText}`);
+    }
+    console.log(`Friendbot funded account: ${publicKey}`);
 }
